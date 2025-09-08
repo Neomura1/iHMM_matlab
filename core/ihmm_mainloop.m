@@ -84,7 +84,14 @@ function [samples, model, info] = ihmm_mainloop(Y, model, opt)
             
             % After DA, recalculate active states based on counts.
             % This is important for managing the state space dynamically.
-            model.active = any(model.counts > 0, 2)' | any(model.counts > 0, 1)';
+            % Determine which states are active based on row/column counts.
+            % The original implementation transposed both the row- and column-wise
+            % activity indicators, which yielded a K-by-K matrix due to implicit
+            % expansion in MATLAB/Octave. This subsequently caused `model.active`
+            % and the derived `model.K_active` to become non-scalar, leading to
+            % downstream size errors (e.g., colon operands not being real scalars
+            % in `calc_loglik_current`). Ensure we OR two row vectors instead.
+            model.active = any(model.counts > 0, 2)' | any(model.counts > 0, 1);
             % Ensure at least one state if all become inactive (shouldn't happen with proper priors)
             if ~any(model.active, 'all') && all(current_K == 0, 'all')
                 % Re-initialize a minimal set if all states vanish, which should be rare
@@ -163,31 +170,13 @@ function [samples, model, info] = ihmm_mainloop(Y, model, opt)
             post_params_k = emission_posterior_func(suff_stats_k, model.emission_prior);
 
             % Sample new emission parameters for state k
-            model.theta{k} = emission_sample_func(post_params_k, opt);
+            model.theta{k} = emission_sample_func(post_params_k);
         end
-        % Prune theta entries for inactive states to keep size manageable.
-        % This is important if K_active can shrink significantly.
-        model.theta = model.theta(model.active);
-
-
         % --- Step 4: Manage state birth/death/pruning ---
-        % This step dynamically adjusts the set of active states.
+        % This step dynamically adjusts the set of active states and ensures
+        % all latent variables remain consistently sized.
         model = birth_death_prune(model, opt);
-        
-        % After birth_death_prune, ensure counts, Pi, theta align with new active set.
-        % This is crucial to keep all model components consistent.
-        if numel(model.active) ~= numel(model.theta) || size(model.Pi, 1) ~= numel(model.active)
-            % This implies birth_death_prune should align all components.
-            % If not, manual alignment is needed.
-            % For now, assume birth_death_prune handles theta/Pi resizing.
-            % Example: model.theta = model.theta(model.active_old_indices_map_to_new_indices)
-            % This is tricky, so birth_death_prune should return fully consistent model.
-            warning('ihmm_mainloop:StateAlignment', 'Model components (active, theta, Pi) might be misaligned after birth_death_prune. This needs to be handled carefully within birth_death_prune.');
-            % A robust birth_death_prune will return a new 'model' where
-            % all fields (Pi, theta, counts) are correctly sized for the new K_active.
-            % The current stub of birth_death_prune might just update 'active' flag.
-        end
-        
+
         % Ensure K_active reflects current active states after pruning
         model.K_active = sum(model.active);
         

@@ -33,7 +33,13 @@ function model = birth_death_prune(model, opt)
         is_used = is_used & (total_counts_per_state >= opt.prune_min_count);
     end
 
-    num_states_before = model.K_active;
+    % Use the actual size of the counts matrix as the "before" state count.
+    % `model.K_active` may underestimate the true number of columns/rows
+    % in `counts` if the bookkeeping of active states has not yet been
+    % reconciled. Relying on `K_active` would cause this function to think
+    % no pruning is necessary and leave `counts`, `Pi`, and `theta` with
+    % stale extra entries, leading to dimension mismatches downstream.
+    num_states_before = size(counts, 1);
     states_to_keep_indices = find(is_used);
     num_states_after = numel(states_to_keep_indices);
 

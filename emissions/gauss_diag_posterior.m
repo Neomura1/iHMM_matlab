@@ -12,10 +12,14 @@ function post = gauss_diag_posterior(SS, prior)
 %     post  : Posterior hyperparameters (mu_n, k_n, a_n, b_n).
 
     if SS.N == 0
-        % If no data, posterior is the prior
-        post = prior;
+        % If no data, posterior equals prior but using posterior field names
+        post.mu_n = prior.mu0;
+        post.k_n = prior.k0;
+        post.a_n = prior.a0;
+        post.b_n = prior.b0;
         return;
     end
+
     
     % Unpack prior
     mu0 = prior.mu0;
@@ -34,6 +38,6 @@ function post = gauss_diag_posterior(SS, prior)
     post.k_n = k0 + N;
     post.mu_n = (k0 * mu0 + sum_x) / (k0 + N);
     post.a_n = a0 + N / 2;
-    post.b_n = b0 + 0.5 * (sum_x_sq - N * (x_bar.^2)) ... % Sum of squared deviations from sample mean
+    post.b_n = b0 + 0.5 * (sum_x_sq - N * (x_bar.^2)) ... % Sum of squared deviations from sample mea
                + (k0 * N * (x_bar - mu0).^2) / (2 * (k0 + N));
 end

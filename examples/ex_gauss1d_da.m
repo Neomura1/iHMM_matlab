@@ -27,11 +27,11 @@ true_pi = [0.8, 0.1, 0.1;   % Transition matrix
 true_mu = [-3, 0, 3];      % Mean for each state
 true_sigma = [0.5, 0.8, 0.5]; % Std dev for each state
 
-Y_cell = cell(1, 3);
-Z_true_cell = cell(1, 3);
-lengths = [150, 200, 180];
+Y_cell = cell(1, 1);
+Z_true_cell = cell(1, 1);
+lengths = [500, 500, 150];
 
-for i = 1:3
+for i = 1:1
     T = lengths(i);
     z = zeros(T, 1);
     y = zeros(T, 1);
@@ -57,7 +57,7 @@ fprintf('\nSetting up iHMM options...\n');
 opt.sampler = 'da'; % Use Direct Assignment sampler
 
 % MCMC settings
-opt.n_iter = 1000;
+opt.n_iter = 100;
 opt.burnin = 500;
 opt.thin = 5;
 
@@ -81,6 +81,7 @@ opt.seed = 123;
 opt.verbose = true;
 opt.save_every = 100; % Interval to save samples after burn-in
 
+% opt.prune_min_count = 5;
 %% 3. Run the iHMM Sampler
 fprintf('\nStarting iHMM fitting process...\n');
 

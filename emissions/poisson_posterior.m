@@ -11,7 +11,9 @@ function post = poisson_posterior(SS, prior)
 %     post  : Posterior Gamma hyperparameters (a_n, b_n).
 
     if SS.N == 0
-        post = prior;
+        % If no data, posterior equals prior but with posterior field names
+        post.a_n = prior.a0;
+        post.b_n = prior.b0;
         return;
     end
     
